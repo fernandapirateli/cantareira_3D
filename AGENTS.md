@@ -30,4 +30,5 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Preserve the standalone Cantareira site in `public/cantareira/`, except for the user-requested footer credit and the site-icon `<link>` tag; it is static source, not a React route, and its map logic and libraries must remain unchanged.
+- Serve the map at `/home` from a server route that reads the static file and rewrites its relative `vendor/` paths to absolute ones; never copy or edit the file to give it a new address.
 - Resolve the Cantareira directory URL to its explicit static index in the server entry, because the live server does not serve directory indexes.

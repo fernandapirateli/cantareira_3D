@@ -5,3 +5,4 @@
 - [x] Verify the newly published page opens in the browser.
 - [x] Verify the refined “created by Fernanda Pirateli” footer on desktop, mobile and the user's preview size.
 - [x] Replace the site icon with the uploaded photo (public/favicon.png + public/apple-touch-icon.png).
+- [x] Serve the map at /home and send / there; keep /cantareira/ working.

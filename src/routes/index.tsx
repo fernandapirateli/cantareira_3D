@@ -23,7 +23,7 @@ export const Route = createFileRoute("/")({
 
 export function Index() {
   useEffect(() => {
-    window.location.replace("/cantareira/");
+    window.location.replace("/home");
   }, []);
 
   return null;

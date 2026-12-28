@@ -17,7 +17,7 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it("sends / straight to /cantareira/ and shows nothing else", () => {
+  it("sends / straight to /home and shows nothing else", () => {
     const originalLocation = window.location;
     const replace = vi.fn();
     Object.defineProperty(window, "location", {
@@ -28,7 +28,7 @@ describe("App routing", () => {
     try {
       const { container } = render(<Index />);
 
-      expect(replace).toHaveBeenCalledWith("/cantareira/");
+      expect(replace).toHaveBeenCalledWith("/home");
       expect(container).toBeEmptyDOMElement();
     } finally {
       Object.defineProperty(window, "location", {
