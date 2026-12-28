@@ -1,27 +1,27 @@
-# Welcome to your Lovable project
+# Cantareira 3D no Lovable
 
-This project was built with [Lovable](https://lovable.dev).
+A página é um único HTML estático, sem React e sem build. As bibliotecas 3D (three.js r128) vêm junto na pasta `vendor/`, então ela não depende de servidor externo. Se a pasta faltar, a página busca as bibliotecas no jsDelivr automaticamente.
 
-## Build with Lovable
+## Passo a passo
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+1. Crie um projeto no Lovable com um prompt simples, por exemplo: "página em branco".
+2. Conecte o projeto ao GitHub, pelo botão GitHub no Lovable. Ele cria e sincroniza o repositório.
+3. No GitHub, abra o repositório e envie a pasta `public/cantareira/` inteira para `public/`. Use **Add file → Upload files** e arraste a pasta `cantareira`.
+4. Volte ao Lovable e cole este prompt:
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+   > Não altere nenhum arquivo dentro de public/cantareira/. Faça a rota "/" redirecionar imediatamente para "/cantareira/" usando window.location.replace("/cantareira/") e remova qualquer outro conteúdo da página inicial.
 
-## Development
+5. Clique em **Publish**. O mapa fica em `https://SEU-PROJETO.lovable.app/cantareira/`.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## Depois de publicar, confira
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
-```
+- Abra o endereço no celular. A lista de trilhas deve aparecer na hora e o relevo 3D logo em seguida.
+- Links diretos funcionam, por exemplo: `/cantareira/#trilha-da-pedra-grande` e `/cantareira/#cabucu`.
+- Use o endereço com a barra no final (`/cantareira/`).
 
-## Built with
+## Para atualizar no futuro
+
+Substitua `public/cantareira/index.html` no GitHub. O Lovable sincroniza sozinho e é só publicar de novo.
 
 - TanStack Start
 - TypeScript
