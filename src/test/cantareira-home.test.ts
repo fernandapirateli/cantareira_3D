@@ -8,9 +8,20 @@ afterEach(() => {
 
 describe("Cantareira /home route", () => {
   it("points the map's relative library paths at the folder that holds them", () => {
-    expect(rewriteCantareiraHtml("libs('vendor/three.min.js', 'vendor/OrbitControls.js')")).toBe(
+    expect(rewriteCantareiraHtml("libs('vendor/three.min.js', 'vendor/OrbitControls.js')")).toContain(
       "libs('/cantareira/vendor/three.min.js', '/cantareira/vendor/OrbitControls.js')",
     );
+  });
+
+  it("adds the guard that keeps the Cantareira button from re-selecting a trail", () => {
+    const html = rewriteCantareiraHtml(
+      '<!DOCTYPE html><body><div id="deck"></div></body>',
+    );
+
+    expect(html).toContain('b.id === "home"');
+    expect(html).toContain('e.target.id === "deck"');
+    expect(html.indexOf("<script>")).toBeGreaterThan(html.indexOf('<div id="deck">'));
+    expect(html.endsWith("</body>")).toBe(true);
   });
 
   it("serves the original map HTML at /home", async () => {
@@ -28,7 +39,9 @@ describe("Cantareira /home route", () => {
     expect(String(calledUrl)).toBe("https://trilhascantareira.app/cantareira/index.html");
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("text/html; charset=utf-8");
-    expect(await response.text()).toContain("'/cantareira/vendor/three.min.js'");
+    const body = await response.text();
+    expect(body).toContain("'/cantareira/vendor/three.min.js'");
+    expect(body).toContain('e.target.id === "deck"');
   });
 
   it("falls back to /cantareira/ when the map file cannot be read", async () => {
