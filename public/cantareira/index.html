@@ -163,7 +163,10 @@ summary svg{color:var(--acc)}
  @media(prefers-reduced-motion:reduce){.deckwrap{transition:none}}
 }
 @media(min-width:900px){.cnt{display:none}}
-.author-credit{flex:none;text-align:center;padding:6px 12px 0;font-size:12px;line-height:1.5;color:var(--mut);pointer-events:auto}
+.author-credit{flex:none;display:flex;justify-content:center;padding:8px 12px 2px;pointer-events:auto}
+.author-credit .signature{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--sf);font-size:12px;line-height:1.5;box-shadow:0 2px 8px #00000008}
+.author-credit .by{color:var(--mut);font-size:11px;letter-spacing:.03em}
+.author-credit .name{color:var(--acc);font-weight:600}
 </style>
 </head>
 <body>
@@ -182,7 +185,7 @@ summary svg{color:var(--acc)}
     <button type="button" class="handle" id="handle" aria-label="Expandir lista" aria-expanded="false"><i></i></button>
     <div class="deckhead"><span class="cnt" id="cnt"></span><div class="diff" id="diff" role="group" aria-label="Dificuldade"></div><div class="nav"><button type="button" class="round" id="prev" aria-label="Trilha anterior"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="round" id="next" aria-label="Próxima trilha"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
     <div class="deck" id="deck" aria-label="Trilhas"></div>
-    <footer class="author-credit">Feito por: Fernanda Pirateli</footer>
+    <footer class="author-credit"><span class="signature"><span class="by">created by</span> <span class="name">Fernanda Pirateli</span></span></footer>
   </div>
   <aside class="sheet" id="sheet" aria-live="polite" aria-label="Detalhes"></aside>
   <div class="toast" id="toast" hidden></div>
