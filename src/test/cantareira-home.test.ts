@@ -44,6 +44,25 @@ describe("Cantareira /home route", () => {
     expect(body).toContain('e.target.id === "deck"');
   });
 
+  it("makes Todos use the overview reset instead of retaining the difficulty filter", () => {
+    document.body.innerHTML = '<button id="home">Cantareira</button><button data-n=""><span>Todos</span></button>';
+    const home = document.getElementById("home")!;
+    const overviewClick = vi.spyOn(home, "click");
+    const filteredClick = vi.fn();
+    const todos = document.querySelector<HTMLButtonElement>('button[data-n=""]')!;
+    todos.addEventListener("click", filteredClick);
+    const html = rewriteCantareiraHtml("<body></body>");
+    const script = html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
+    expect(script).toBeDefined();
+    new Function(script!)();
+
+    todos.querySelector("span")!.click();
+
+    expect(overviewClick).toHaveBeenCalledTimes(1);
+    expect(filteredClick).not.toHaveBeenCalled();
+    document.body.innerHTML = "";
+  });
+
   it("falls back to /cantareira/ when the map file cannot be read", async () => {
     vi.stubGlobal(
       "fetch",

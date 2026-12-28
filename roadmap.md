@@ -7,3 +7,4 @@
 - [x] Replace the site icon with the uploaded photo (public/favicon.png + public/apple-touch-icon.png).
 - [x] Serve the map at /home and send / there; keep /cantareira/ working.
 - [x] Make the "Cantareira" button return to /home without a trail in the address, without editing the static file.
+- [x] Make Todos clear difficulty and nucleus filters and return to the overview in /home; verified all three difficulty levels and 16 trails without editing the static file.

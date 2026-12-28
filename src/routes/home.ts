@@ -20,6 +20,17 @@ const DECK_REWIND_GUARD = `<script>
   document.addEventListener("click", function (e) {
     var b = e.target && e.target.closest && e.target.closest("button");
     if (!b) return;
+    // "Todos" must reset difficulty too, just like the overview button.
+    // Reuse the original overview handler without changing the static map.
+    if (b.dataset.n === "") {
+      var home = document.getElementById("home");
+      if (home) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        home.click();
+        return;
+      }
+    }
     if (b.id === "home" || b.dataset.n != null) until = Date.now() + 500;
   }, true);
   document.addEventListener("scroll", function (e) {
