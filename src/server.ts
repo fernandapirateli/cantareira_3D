@@ -49,6 +49,11 @@ function isH3SwallowedErrorBody(body: string): boolean {
 // twice and renders garbled.
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    const url = new URL(request.url);
+    if (url.pathname === "/cantareira" || url.pathname === "/cantareira/") {
+      url.pathname = "/cantareira/index.html";
+      return Response.redirect(url.toString(), 302);
+    }
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);

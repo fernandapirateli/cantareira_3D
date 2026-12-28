@@ -1,0 +1,30 @@
+[
+  {
+    "capability": "static site and bundled Three.js libraries",
+    "source": "cantareira-lovable.zip/public/cantareira",
+    "outcome": "preserved byte-for-byte; original 3D map and both local libraries verified in browser",
+    "status": "verified",
+    "next_action": null
+  },
+  {
+    "capability": "root redirect",
+    "source": "src/routes/index.tsx",
+    "outcome": "unchanged window.location.replace(\"/cantareira/\"); directory request opens original index.html, preserving query and fragment",
+    "status": "verified",
+    "next_action": null
+  },
+  {
+    "capability": "database, auth, providers and record exports",
+    "source": "inspected static HTML and archive manifest",
+    "outcome": "no server-side services or record imports detected; retain existing outbound links and font loading",
+    "status": "not applicable",
+    "next_action": null
+  },
+  {
+    "capability": "publication",
+    "source": "Lovable project",
+    "outcome": "user-controlled publication",
+    "status": "pending",
+    "next_action": "user publishes after preview verification"
+  }
+]

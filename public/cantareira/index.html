@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cantareira 3D trilhas</title>
+<meta name="claude:search" content="Mapa 3D interativo e ilustrativo do Parque Estadual da Cantareira, com nuvens, pássaros e lagos animados sobre um relevo verde. Deslize os cartões de trilha para a câmera voar até cada uma, veja extensão, tempo e dificuldade em ícones e abra a rota de transporte público. Tem botão para sortear uma trilha. Parecido com um guia de trilhas ou mapa de parque em diorama.">
+<meta name="description" content="Mapa 3D interativo das trilhas do Parque Estadual da Cantareira: extensão, tempo, dificuldade e como chegar de transporte público.">
+<meta property="og:title" content="Cantareira 3D: trilhas">
+<meta property="og:description" content="16 trilhas em 4 núcleos, com extensão, tempo, dificuldade e rota de transporte público.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#1F4A32">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231F4A32'/%3E%3Cpath d='M5 25l8-13 5 7 3-4 6 10z' fill='%237FCB9B'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#EEF1E8,#0E1611);--sf:light-dark(#FFFFFF,#16211A);--sf2:light-dark(#E6EBDF,#1F2C23);
+--ink:light-dark(#18231B,#E7EEE5);--mut:light-dark(#52604F,#9FB09C);--line:light-dark(#D3DACB,#2A3A2F);
+--forest:#1F4A32;--acc:light-dark(#1F6B45,#7FCB9B);
+--easy:#2F8F5B;--mid:#B7791A;--hard:#C2412D;
+--pg:#8A6A3B;--ac:#2D7FA3;--en:#2E8C84;--cb:#6B6FB5;
+--safeb:env(safe-area-inset-bottom,0px);--safet:env(safe-area-inset-top,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:"Familjen Grotesk",Inter,sans-serif;margin:0;line-height:1.05}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2.5px solid var(--acc);outline-offset:2px;border-radius:10px}
+.stage{position:fixed;inset:0;background:linear-gradient(light-dark(#BFD9E6,#0A1420) 0%,light-dark(#E4EEE6,#13231B) 55%,var(--bg) 100%);overflow:hidden;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+.labels{position:absolute;inset:0;pointer-events:none}
+.nuc,.pin{position:absolute;left:0;top:0;pointer-events:auto;border:0;will-change:transform}
+.nuc{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 7px;border-radius:999px;background:var(--sf);box-shadow:0 3px 14px #0003;font-weight:700;font-size:15px;white-space:nowrap}
+.nuc i{width:26px;height:26px;border-radius:50%;background:var(--c);display:grid;place-items:center;color:#fff}
+.nuc i svg{width:15px;height:15px}
+.nuc[aria-pressed=true]{background:var(--c);color:#fff}
+.nuc[aria-pressed=true] i{background:#fff3}
+.pin{width:48px;height:56px;display:grid;place-items:center;background:none}
+.pin b{width:32px;height:32px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:var(--d);display:grid;place-items:center;box-shadow:0 3px 8px #0005;border:2.5px solid #fff;transition:transform .2s}
+.pin b span{transform:rotate(45deg);color:#fff;font-size:14px;font-weight:700}
+.pin.on b{transform:rotate(-45deg) scale(1.3)}
+.pin.on::after{content:"";position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-6px 0 0 -23px;border-radius:50%;border:3px solid var(--d);opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){.pin.on::after{animation:ping 1.6s ease-out infinite}.pin.on b{animation:hop 1.6s ease-in-out infinite}}
+@keyframes ping{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+@keyframes hop{0%,100%{transform:rotate(-45deg) scale(1.3) translate(0,0)}50%{transform:rotate(-45deg) scale(1.3) translate(3px,-3px)}}
+.town{position:absolute;left:0;top:0;font-size:13px;color:light-dark(#3E4B3C,#B9C8B5);font-weight:600;white-space:nowrap;opacity:.8}
+
+/* barra superior */
+.top{position:absolute;left:0;right:0;top:0;padding:calc(10px + var(--safet)) 12px 0;display:flex;gap:8px;align-items:center;pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{font-family:"Familjen Grotesk",sans-serif;font-weight:700;font-size:20px;background:var(--sf);border-radius:999px;min-height:44px;padding:0 14px;display:flex;align-items:center;gap:8px;box-shadow:0 3px 14px #0002;white-space:nowrap}
+.brand svg{color:var(--acc)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;padding:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:0;background:var(--sf);box-shadow:0 3px 14px #0002;font-weight:650;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.round{width:44px;height:44px;border-radius:50%;border:0;background:var(--sf);box-shadow:0 3px 14px #0002;display:grid;place-items:center;flex:none}
+.round.dice{background:var(--forest);color:#fff}
+@media(max-width:700px){.brand span{display:none}.brand{padding:0 12px}}
+
+/* cartões */
+.deckwrap{position:absolute;left:0;right:0;bottom:0;padding:0 0 calc(12px + var(--safeb));pointer-events:none}
+.deckhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 12px 8px;pointer-events:none}
+.deckhead>*{pointer-events:auto}
+.diff{display:flex;gap:6px}
+.diff button{min-height:40px;padding:0 12px;border-radius:999px;border:0;background:var(--sf);box-shadow:0 3px 14px #0002;display:inline-flex;gap:6px;align-items:center;font-weight:650;font-size:14px}
+.diff button[aria-pressed=true]{background:var(--d);color:#fff}
+.nav{display:flex;gap:6px}
+.deck{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 12px 6px;scrollbar-width:none;pointer-events:auto;scroll-padding:0 12px}
+.deck::-webkit-scrollbar{display:none}
+.card{flex:none;width:min(300px,78vw);scroll-snap-align:center;border:0;text-align:left;background:var(--sf);border-radius:20px;padding:14px;box-shadow:0 6px 22px #0003;display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden;transition:transform .2s}
+.card::before{content:"";position:absolute;left:0;top:0;right:0;height:5px;background:var(--d)}
+.card.on{transform:translateY(-6px);box-shadow:0 10px 30px #0004,0 0 0 2.5px var(--d)}
+.card .hd{display:flex;gap:10px;align-items:center}
+.card .no{width:32px;height:32px;border-radius:50%;background:var(--d);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.card h3{font-size:17px;line-height:1.2}
+.card .nm{font-size:13px;color:var(--mut);font-weight:600}
+.stats{display:flex;gap:12px;flex-wrap:wrap;font-weight:650;font-size:14px}
+.stats span{display:inline-flex;align-items:center;gap:5px}
+.stats svg{width:17px;height:17px;color:var(--mut)}
+.dots{display:inline-flex;gap:3px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.dots i.f{background:var(--d)}
+.attrs{display:flex;gap:6px}
+.attrs span{width:32px;height:32px;border-radius:10px;background:var(--sf2);display:grid;place-items:center;color:var(--acc)}
+.attrs svg{width:18px;height:18px}
+.empty{flex:none;width:min(300px,78vw);background:var(--sf);border-radius:20px;padding:20px;color:var(--mut);text-align:center}
+
+/* folha de detalhes */
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:78%;background:var(--bg);border-radius:24px 24px 0 0;box-shadow:0 -10px 40px #0004;overflow:auto;overscroll-behavior:contain;padding:0 16px calc(18px + var(--safeb));transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:5}
+.sheet.open{transform:none}
+@media(min-width:900px){.sheet{left:auto;right:16px;top:16px;bottom:16px;width:400px;max-height:none;border-radius:24px;transform:translateX(calc(100% + 24px))}}
+@media(prefers-reduced-motion:reduce){.sheet,.card,.pin b{transition:none}}
+.hero{margin:0 -16px 14px;padding:18px 16px 20px;background:var(--d,var(--c,var(--forest)));color:#fff;position:sticky;top:0;z-index:1}
+.hero .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.hero h2{font-size:clamp(26px,6vw,32px)}
+.hero p{opacity:.9;font-weight:600;font-size:14px;margin-top:6px}
+.hero .round{background:#ffffff2e;color:#fff;box-shadow:none}
+.grab{width:42px;height:5px;border-radius:3px;background:#fff8;margin:0 auto 12px}
+@media(min-width:900px){.grab{display:none}}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tile{background:var(--sf);border-radius:16px;padding:12px 10px;text-align:center}
+.tile svg{width:24px;height:24px;color:var(--d,var(--acc))}
+.tile b{display:block;font-family:"Familjen Grotesk",sans-serif;font-size:18px;line-height:1.15;margin-top:4px}
+.tile small{display:block;font-size:12px;color:var(--mut);font-weight:600;margin-top:2px}
+.lead{font-size:16px;margin:14px 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:var(--sf);font-size:14px;font-weight:600}
+.tags svg{width:16px;height:16px;color:var(--acc)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 14px;border-radius:14px;border:0;background:var(--sf);font-weight:650;text-decoration:none;color:var(--ink);text-align:center}
+.btn.pri{background:var(--forest);color:#fff}
+details{background:var(--sf);border-radius:16px;margin-top:8px}
+summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;font-weight:650;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--mut)}
+details[open] summary::after{content:"–"}
+summary svg{color:var(--acc)}
+.dbody{padding:0 14px 14px;font-size:15px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:start}
+.kv svg{width:18px;height:18px;color:var(--mut);margin-top:2px}
+.bus{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.bus code{font:700 14px Inter,sans-serif;background:var(--forest);color:#fff;padding:5px 9px;border-radius:8px}
+.small{font-size:13px;color:var(--mut)}
+.warn{font-size:14px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--mid) 14%,var(--sf));margin-top:10px}
+.e{--d:var(--easy)}.m{--d:var(--mid)}.h{--d:var(--hard)}
+.c-pg{--c:var(--pg)}.c-ac{--c:var(--ac)}.c-en{--c:var(--en)}.c-cb{--c:var(--cb)}
+.fallback{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--mut)}
+.loading{position:absolute;left:50%;top:28%;transform:translateX(-50%);background:var(--sf);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;box-shadow:0 3px 14px #0002}
+@media(min-width:900px){.loading{top:45%}}
+.toast{position:absolute;left:50%;top:calc(66px + var(--safet));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:650;font-size:15px;z-index:6;white-space:nowrap}
+
+/* lista no celular */
+.handle{display:none}
+@media(max-width:899px){
+ .deckwrap{top:46%;display:flex;flex-direction:column;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #0003;pointer-events:auto;padding:0 0 var(--safeb);transition:top .3s cubic-bezier(.2,.8,.2,1)}
+ .deckwrap.tall{top:14%}
+ .handle{display:flex;justify-content:center;align-items:center;width:100%;min-height:30px;border:0;background:none;flex:none}
+ .handle i{width:42px;height:5px;border-radius:3px;background:var(--line)}
+ .deckhead{padding:0 12px 10px;flex:none}
+ .deckhead .cnt{font-weight:700;font-family:"Familjen Grotesk",sans-serif;font-size:18px}
+ .diff button{box-shadow:none;border:1px solid var(--line);min-height:38px;padding:0 10px}
+ .diff button>span:not(.dots){display:none}
+ .diff .dots i{width:10px;height:10px}
+ .nav{display:none}
+ .deck{flex-direction:column;flex:1;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:none;padding:2px 12px 16px;gap:8px;touch-action:pan-y}
+ .card{width:100%;display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:12px;row-gap:4px;align-items:center;padding:12px 14px 12px 16px;border-radius:16px;box-shadow:none;border:1px solid var(--line)}
+ .card::before{top:0;bottom:0;right:auto;width:5px;height:auto}
+ .card.on{transform:none;box-shadow:0 0 0 2px var(--d);border-color:transparent}
+ .card .hd{display:contents}
+ .card .no{grid-row:1/3}
+ .card .stats{grid-column:2;gap:10px;font-size:13px}
+ .card .attrs{display:none}
+ .card h3{font-size:16px}
+ .empty{width:100%}
+ @media(prefers-reduced-motion:reduce){.deckwrap{transition:none}}
+}
+@media(min-width:900px){.cnt{display:none}}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="cv" aria-hidden="true"></canvas>
+  <div class="labels" id="labels"></div>
+  <div class="loading" id="loading">Carregando o relevo…</div>
+  <div class="fallback" id="fallback" hidden><p>O 3D não carregou neste aparelho. As trilhas estão nos cartões abaixo.</p></div>
+  <div class="top">
+    <button type="button" class="brand" id="home" aria-label="Visão geral"><svg class="i" viewBox="0 0 24 24"><path d="M3 20l6-10 4 6 3-4 5 8z"/><circle cx="17" cy="6" r="2"/></svg><span>Cantareira</span></button>
+    <div class="chips" id="chips" role="group" aria-label="Núcleos"></div>
+    <button type="button" class="round dice" id="dice" aria-label="Sortear uma trilha" title="Sortear uma trilha"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg></button>
+    <button type="button" class="round" id="info" aria-label="Sobre o mapa e fontes"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
+  </div>
+  <div class="deckwrap" id="deckwrap">
+    <button type="button" class="handle" id="handle" aria-label="Expandir lista" aria-expanded="false"><i></i></button>
+    <div class="deckhead"><span class="cnt" id="cnt"></span><div class="diff" id="diff" role="group" aria-label="Dificuldade"></div><div class="nav"><button type="button" class="round" id="prev" aria-label="Trilha anterior"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" class="round" id="next" aria-label="Próxima trilha"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div>
+    <div class="deck" id="deck" aria-label="Trilhas"></div>
+  </div>
+  <aside class="sheet" id="sheet" aria-live="polite" aria-label="Detalhes"></aside>
+  <div class="toast" id="toast" hidden></div>
+</div>
+<script>
+{
+/* ---------- dados (Guia de Áreas Protegidas, consultado em 28/12/2026; transporte: Urbia) ---------- */
+const G = 'https://guiadeareasprotegidas.sp.gov.br';
+const NUC = [
+  { id: 'pedra-grande', key: 'pg', name: 'Pedra Grande', pos: [-4.6, 3.0], city: 'São Paulo',
+    addr: 'Rua do Horto, 1799 – Horto Florestal, São Paulo – CEP 02377-000',
+    addr2: 'Pela Urbia, a entrada é pelo portão 5 do Horto Florestal; a entrada principal do Horto fica na Rua do Horto, 931.',
+    hours: 'Quarta a domingo, 8h às 17h (a Urbia informa entrada até as 15h)', price: 'Consulte o site oficial', buy: 'https://urbiapass.com.br/',
+    phone: '11 3889-6100', email: 'faleconosco@urbiaparques.com.br', booking: 'Agendamento prévio: sim', access: 'Acessibilidade: não',
+    extras: 'Centro de Visitantes, sanitários, área de descanso, playground, monumento geológico.',
+    mapq: 'Rua do Horto, 931, Horto Florestal, São Paulo, SP', mapLink: 'https://goo.gl/maps/DnS3KJPWrvPiLLVX9',
+    transit: { lines: [['2020/10', 'Metrô Tucuruvi – Horto Florestal (ponto final)'], ['1018/10', 'Metrô Santana – Vila Rosa'], ['1775/10', 'Metrô Santana – Vila Albertina']],
+      text: 'Ônibus que partem dos terminais Santana e Tucuruvi (Linha 1-Azul do Metrô). A 2020/10 termina no Horto Florestal. Da portaria, a Urbia oferece transporte interno até a Pedra Grande saindo do portão 5, a cada 30 min, das 9h às 16h (R$ 20 em 2023).',
+      src: ['Urbia, notícia de março de 2023', 'https://www.urbiaparques.com.br/noticias/transporte-interno-para-a-pedra-grande-no-parque-estadual-da-cantareira-passa-a-ser-oferecido-diariamente'], old: true },
+    url: G + '/ap/parque-estadual-cantareira-nucleo-pedra-grande/' },
+  { id: 'aguas-claras', key: 'ac', name: 'Águas Claras', pos: [-5.4, -1.6], city: 'Mairiporã',
+    addr: 'Av. Senador José Ermírio de Moraes, s/n – Serra da Cantareira, Mairiporã – CEP 02357-000',
+    addr2: '',
+    hours: 'Guia: quarta a domingo, 8h às 17h. Urbia: portaria aberta só aos sábados, domingos e feriados, 8h às 17h; nos outros dias, acesso pela Pedra Grande.',
+    price: 'Consulte o site oficial', buy: 'https://urbiapass.com.br/', phone: '11 3889-6100', email: 'faleconosco@urbiaparques.com.br', booking: 'Agendamento prévio: sim', access: 'Acessibilidade: não',
+    extras: 'Lago para contemplação, roteiro cultural, playground.', conflict: 'As duas fontes divergem nos dias de abertura. Confirme antes de ir.',
+    mapq: 'Núcleo Águas Claras, Parque Estadual da Cantareira, Mairiporã, SP', mapLink: 'https://goo.gl/maps/WjHPhoHNPqHeu43F7',
+    transit: null, url: G + '/ap/parque-estadual-cantareira-nucleo-aguas-claras/' },
+  { id: 'engordador', key: 'en', name: 'Engordador', pos: [0.3, 0.9], city: 'São Paulo',
+    addr: 'Av. Coronel Sezefredo Fagundes, 19100 – Jardim Cachoeira, São Paulo – CEP 02368-000',
+    addr2: 'A Urbia indica outra entrada: Estrada Particular da Pedreira, 240 – Tremembé, São Paulo – CEP 02368-010.',
+    hours: 'Quarta a domingo, 8h às 17h (a Urbia informa entrada até as 15h)', price: 'Consulte o site oficial', buy: 'https://urbiapass.com.br/',
+    phone: '11 3889-6100', email: 'faleconosco@urbiaparques.com.br', booking: 'Agendamento prévio: sim', access: 'Acessibilidade: não',
+    extras: 'Represa, cachoeiras, árvores centenárias, monumento histórico, playground.', conflict: 'Os endereços do Guia e da Urbia são diferentes. Use o mapa da Urbia para chegar à portaria.',
+    mapq: 'Estrada Particular da Pedreira, 240, Tremembé, São Paulo, SP', mapLink: 'https://goo.gl/maps/GrcJwwHjUsqRJPFU8',
+    transit: null, url: G + '/ap/parque-estadual-cantareira-nucleo-engordador/' },
+  { id: 'cabucu', key: 'cb', name: 'Cabuçu', pos: [4.7, -2.7], city: 'Guarulhos',
+    addr: 'Av. Pedro de Souza Lopes, 7903 – Jardim São Luís, Guarulhos – CEP 07075-170',
+    addr2: '', hours: 'Quarta a domingo, entrada das 8h às 14h', price: 'R$ 19,00 para brasileiros', buy: 'https://cabucu.ingressosparquespaulistas.com.br/',
+    phone: '11 2401-6217', email: 'pec.cabucu@fflorestal.sp.gov.br', booking: 'Agendamento prévio: não', access: 'Acessibilidade: parcial',
+    extras: 'Centro de Visitantes, estacionamento, sanitários, viveiro de mudas nativas, mirante, cachoeira, represa.',
+    mapq: 'Av. Pedro de Souza Lopes, 7903, Jardim São Luís, Guarulhos, SP', mapLink: '',
+    transit: null, url: G + '/ap/parque-estadual-cantareira-nucleo-cabucu/' }
+];
+const D = { 'Fácil': 'e', 'Moderada': 'm', 'Difícil': 'h' };
+// pos: [x,z] em km no diorama (ilustrativo); at: ponto especial
+const TR = [
+  { id: 'trilha-da-pedra-grande', n: 'pg', name: 'Trilha da Pedra Grande', km: 'De 6 a 7 km', t: 'De 2h30 a 3h', dif: 'Difícil', alt: 'De 976 até 1000 metros', at: [-4.9, 1.0],
+    desc: 'Dá acesso ao principal atrativo do núcleo, o Mirante da Pedra, afloramento rochoso com cerca de 1.010 m de altitude. Percurso pavimentado.', attr: ['Mirante', 'Pico/montanha', 'Vista panorâmica', 'Monumento histórico/cultural'],
+    hours: 'Quarta a domingo, 8h às 17h', limit: '1.500 pessoas por dia', book: 'Online', slug: 'trilha-da-pedra-grande' },
+  { id: 'trilha-das-figueiras', n: 'pg', name: 'Trilha das Figueiras', km: 'Até 1 km', t: 'Até 1h', dif: 'Moderada', alt: 'De 76 até 100 metros', at: [-4.75, 2.0],
+    desc: 'Recebe o nome da Figueira-Branca. Fica no caminho para a Trilha da Pedra Grande e é uma opção para mudar o trajeto na volta e terminar o passeio na área de piquenique.', attr: ['Árvores centenárias', 'Aves', 'Fauna'],
+    hours: 'Quarta a domingo, 8h às 14h', limit: 'Não há', book: 'Na sede', note: 'O site não vincula esta trilha a um núcleo; pela descrição, ela fica no caminho da Pedra Grande. Contato: 11 2203-3266.', slug: 'trilha-das-figueiras' },
+  { id: 'trilha-da-bica', n: 'pg', name: 'Trilha da Bica', km: 'De 1 a 2 km', t: 'Até 1h', dif: 'Fácil', alt: 'De 76 até 100 metros',
+    desc: 'Bem próxima à entrada do núcleo, com uma pequena bica de água bem gelada. Grupos de quatis frequentam a região.', attr: ['Bica', 'Fauna', 'Ponte'], hours: 'Quarta a domingo, 8h às 17h', limit: 'Não há', book: 'Online', slug: 'trilha-da-bica-3' },
+  { id: 'trilha-do-bugio', n: 'pg', name: 'Trilha do Bugio', km: 'Até 500 m', t: 'Até 30 min', dif: 'Fácil', alt: 'De 76 até 100 metros',
+    desc: 'Leva o nome do animal símbolo do parque, que deixou de ser avistado por causa dos surtos de febre amarela. Percurso leve e curto, ideal para todas as idades.', attr: ['Fauna'], hours: 'Quarta a domingo, 8h às 17h', limit: 'Não há', book: 'Online', slug: 'trilha-do-bugio' },
+  { id: 'trilha-da-figueira', n: 'pg', name: 'Trilha da Figueira', km: 'De 1 a 2 km', t: 'Até 1h', dif: 'Moderada', alt: 'De 76 até 100 metros',
+    desc: 'O site não traz descrição desta trilha além do nome.', attr: ['Árvores centenárias', 'Aves', 'Fauna'], hours: 'Quarta a domingo, 8h às 17h', limit: 'Não há', book: 'Online', slug: 'trilha-da-figueira-2' },
+  { id: 'cicloturismo-pedra-grande', n: 'pg', name: 'Cicloturismo na Pedra Grande', km: 'De 8 a 9 km', t: 'De 1h a 1h30', dif: 'Moderada', alt: 'De 376 até 400 metros', bike: true,
+    desc: 'Roteiro de bicicleta pela estrada asfaltada (antigo caminho de serviço). Exige a Carteirinha do Ciclista, com cadastro antecipado na administração do parque (documento oficial e foto 3x4). Capacete e luvas obrigatórios.', attr: ['Mirante', 'Bicicleta', 'Monumento geológico'],
+    hours: 'Esta página diz quarta a domingo, 8h às 17h; a página da Trilha da Pedra Grande diz das 14h às 16h, com entrada até as 15h', limit: 'Não há', book: 'Online', note: 'As duas páginas do site divergem no horário do cicloturismo. Confirme com o parque.', slug: 'cicloturismo-na-pedra-grande' },
+  { id: 'trilha-da-sucuarana', n: 'ac', name: 'Trilha da Suçuarana', km: 'De 7 a 8 km', t: 'De 2h30 a 3h', dif: 'Difícil', alt: 'De 76 até 100 metros', at: [-5.15, -0.3],
+    desc: 'Liga dois núcleos do parque, Águas Claras e Pedra Grande. Pela Urbia, é um dos dois acessos ao Mirante da Pedra Grande.', attr: ['Lago', 'Represa', 'Observação de aves, fauna e flora'], hours: 'Quarta a domingo, 8h às 17h', limit: 'Não há', book: 'Online', slug: 'trilha-da-sucuarana' },
+  { id: 'trilha-da-samambaiacu', n: 'ac', name: 'Trilha da Samambaiaçu', km: 'De 1 a 2 km', t: 'Até 1h', dif: 'Moderada', alt: 'De 76 até 100 metros',
+    desc: 'Trecho de mata preservada que forma um belo corredor de samambaiaçus.', attr: ['Aves', 'Fauna', 'Vegetação'], hours: 'Quarta a domingo, 8h às 17h', limit: 'Não há', book: 'Online', slug: 'trilha-da-samambaiacu' },
+  { id: 'trilha-das-aguas', n: 'ac', name: 'Trilha das Águas', km: 'Até 500 m', t: 'Até 30 min', dif: 'Fácil', alt: 'De 76 até 100 metros',
+    desc: 'Desvio dentro da Trilha da Samambaiaçu.', attr: ['Cachoeira', 'Árvores centenárias', 'Fauna'], hours: 'Quarta a domingo, 8h às 17h', limit: 'Não há', book: 'Online', slug: 'trilha-das-aguas' },
+  { id: 'trilha-da-cachoeira-engordador', n: 'en', name: 'Trilha da Cachoeira (Engordador)', km: 'De 2 a 3 km', t: 'De 1h a 1h30', dif: 'Moderada', alt: 'De 76 até 100 metros',
+    desc: 'Cruza várias vezes o ribeirão do Engordador, com três quedas d’água no caminho e um antigo tanque de captação de água do começo do século XIX.', attr: ['Cachoeira', 'Rio', 'Árvores centenárias', 'Histórico-cultural', 'Pinguela'], hours: 'Quarta a domingo, 8h às 17h', limit: 'Não há', book: 'Online', slug: 'trilha-da-cachoeira-2' },
+  { id: 'trilha-do-macuco', n: 'en', name: 'Trilha do Macuco', km: 'Até 1 km', t: 'Até 1h', dif: 'Fácil', alt: 'De 76 até 100 metros',
+    desc: 'Trilha circular perto do Centro de Visitantes.', attr: ['Rio', 'Árvores centenárias', 'Aves', 'Histórico-cultural'], hours: 'Quarta a domingo, 8h às 17h', limit: 'Não há', book: 'Online', slug: 'trilha-do-macuco' },
+  { id: 'trilha-mountain-bike', n: 'en', name: 'Trilha de Mountain Bike', km: 'De 3 a 4 km', t: 'De 1h a 1h30', dif: 'Moderada', alt: 'De 176 até 200 metros', bike: true,
+    desc: 'Entrada perto do Centro de Visitantes, apropriada para mountain bike. No ponto mais alto há vista privilegiada da paisagem.', attr: ['Vista panorâmica', 'Pico/montanha', 'Bicicleta'], hours: 'Quarta a domingo, 8h às 17h', limit: 'Não há', book: 'Online', slug: 'trilha-de-mountain-bike' },
+  { id: 'trilha-da-cachoeira-cabucu', n: 'cb', name: 'Trilha da Cachoeira (Cabuçu)', km: 'De 5 a 6 km', t: 'De 2h30 a 3h', dif: 'Difícil', alt: 'De 276 até 300 metros',
+    desc: 'Avança pela Zona Primitiva do parque; no fim do percurso dá para se banhar na cachoeira.', attr: ['Cachoeira', 'Rio', 'Árvores centenárias', 'Aves', 'Área de descanso'], hours: 'Quarta a domingo, 8h às 14h', limit: '300 pessoas por dia', book: 'Online', slug: 'trilha-da-cachoeira' },
+  { id: 'trilha-da-jaguatirica', n: 'cb', name: 'Trilha da Jaguatirica', km: 'Até 1 km', t: 'Até 1h', dif: 'Moderada', alt: 'De 76 até 100 metros',
+    desc: 'Trilha de sentido único, com percurso íngreme no início.', attr: ['Árvores centenárias', 'Aves', 'Fauna'], hours: 'Quarta a domingo, 8h às 14h', limit: '300 pessoas por dia', book: 'Online', slug: 'trilha-da-jaguatirica' },
+  { id: 'trilha-do-sagui', n: 'cb', name: 'Trilha do Sagui', km: 'Até 1 km', t: 'Até 30 min', dif: 'Fácil', alt: 'De 76 até 100 metros',
+    desc: 'Fácil acesso, cerca de 30 minutos. No trajeto há um antigo forno usado para produzir carvão vegetal.', attr: ['Árvores centenárias', 'Aves', 'Histórico-cultural'], hours: 'Quarta a domingo, 8h às 14h', limit: '300 pessoas por dia', book: 'Online', slug: 'trilha-do-sagui' },
+  { id: 'trilha-do-tapiti', n: 'cb', name: 'Trilha do Tapiti', km: 'Até 500 m', t: 'Até 30 min', dif: 'Fácil', alt: 'De 76 até 100 metros',
+    desc: 'Percurso curto e fácil, indicado para todas as idades, com araucárias e cabuçus.', attr: ['Árvores centenárias', 'Aves', 'Vegetação'], hours: 'Quarta a domingo, 8h às 14h', limit: '300 pessoas por dia', book: 'Online', slug: 'trilha-do-tapiti' }
+];
+const DUR = { curta: 'Até 30 min', media: 'Até 1h30', longa: '2h30 ou mais' };
+const durOf = t => /^Até 30/.test(t.t) ? 'curta' : /2h30/.test(t.t) ? 'longa' : 'media';
+const nucOf = k => NUC.find(n => n.key === k);
+TR.forEach(t => t.no = TR.filter(x => x.n === t.n).indexOf(t) + 1);
+
+
+/* ---------- ícones ---------- */
+const IC = {
+  ruler: '<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  peak: '<path d="M3 20l6-10 4 6 3-4 5 8z"/>',
+  fall: '<path d="M5 4h14M8 4v9M12 4v12M16 4v8"/><path d="M5 20c2-2 4-2 7 0s5 2 7 0"/>',
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  tree: '<path d="M12 3l6 9h-4l4 6H6l4-6H6z"/><path d="M12 18v3"/>',
+  bird: '<path d="M3 10c3-2 5-2 7 1 2-3 4-3 7-1"/><path d="M10 11c0 4 2 7 6 8"/>',
+  water: '<path d="M3 9c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 15c2-2 4-2 6 0s4 2 6 0 4-2 6 0"/>',
+  bike: '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-8h5l3 8M10 8l3 8"/>',
+  hist: '<path d="M4 20h16M5 20V10M19 20V10M9 20v-8M15 20v-8M3 10l9-6 9 6z"/>',
+  drop: '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
+  paw: '<circle cx="8" cy="8" r="1.6"/><circle cx="16" cy="8" r="1.6"/><circle cx="5" cy="12.5" r="1.4"/><circle cx="19" cy="12.5" r="1.4"/><path d="M12 12c-3 0-5 3-5 5a2 2 0 0 0 2.5 2c1-.3 1.7-.5 2.5-.5s1.5.2 2.5.5A2 2 0 0 0 17 17c0-2-2-5-5-5z"/>',
+  bus: '<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M8 21v-3M16 21v-3"/><circle cx="8" cy="14.5" r=".8" fill="currentColor"/><circle cx="16" cy="14.5" r=".8" fill="currentColor"/>',
+  pin: '<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  ticket: '<path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4.5a3.5 3.5 0 0 1 0 7M22 20c0-3-2-5-5-5.7"/>',
+  route: '<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h7.5"/>',
+  link: '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  leaf: '<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15"/><path d="M5 19l8-8"/>'
+};
+const ic = (n, c = 'i') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
+const ATTR = [[/cachoeira/i, 'fall', 'Cachoeira'], [/mirante|vista|pico/i, 'eye', 'Mirante'], [/bicicleta/i, 'bike', 'Bicicleta'], [/rio|lago|represa/i, 'water', 'Água'], [/bica/i, 'drop', 'Bica'], [/árvores|vegeta/i, 'tree', 'Árvores'], [/aves/i, 'bird', 'Aves'], [/hist|monumento/i, 'hist', 'História'], [/fauna/i, 'paw', 'Fauna']];
+function attrIcons(t) { const out = []; for (const [re, i, l] of ATTR) if (t.attr.some(a => re.test(a)) && !out.some(o => o[0] === i)) out.push([i, l]); return out; }
+const LV = { 'Fácil': 1, 'Moderada': 2, 'Difícil': 3 };
+const dots = d => `<span class="dots" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= LV[d] ? 'f' : ''}"></i>`).join('')}</span>`;
+const short = s => s.replace(/^De (\d+) a (\d+) km$/, '$1–$2 km').replace(/^De (.+) a (.+)$/, '$1–$2').replace(/^Até /, 'até ');
+const NIC = { pg: 'peak', ac: 'water', en: 'fall', cb: 'leaf' };
+
+/* ---------- estado ---------- */
+const S = { nuc: '', sel: '', dif: '', open: false };
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const transitURL = n => 'https://www.google.com/maps/dir/?api=1&travelmode=transit&destination=' + encodeURIComponent(n.mapq);
+const RM = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const visible = () => TR.filter(t => (!S.nuc || t.n === S.nuc) && (!S.dif || t.dif === S.dif));
+
+/* ---------- UI ---------- */
+function renderChips() {
+  $('#chips').innerHTML = `<button type="button" class="chip" data-n="" aria-pressed="${!S.nuc}">Todos</button>` + NUC.map(n => `<button type="button" class="chip c-${n.key}" data-n="${n.key}" aria-pressed="${S.nuc === n.key}"><i></i>${esc(n.name)}</button>`).join('');
+  $('#diff').innerHTML = Object.keys(D).map(d => `<button type="button" class="${D[d]}" data-dif="${d}" aria-pressed="${S.dif === d}" aria-label="${d}">${dots(d)}<span>${d}</span></button>`).join('');
+}
+function renderDeck() {
+  const list = visible();
+  $('#cnt').textContent = list.length + (list.length === 1 ? ' trilha' : ' trilhas');
+  $('#deck').innerHTML = list.length ? list.map(t => { const n = nucOf(t.n); return `<button type="button" class="card ${D[t.dif]}${S.sel === t.id ? ' on' : ''}" data-t="${t.id}" aria-label="${esc(t.name)}: ${esc(t.km)}, ${esc(t.t)}, ${esc(t.dif)}">
+<span class="hd"><span class="no">${t.no}</span><span><h3>${esc(t.name.replace(/ \((Engordador|Cabuçu)\)/, ''))}</h3><span class="nm">${esc(n.name)}</span></span></span>
+<span class="stats"><span>${ic('ruler')}${esc(short(t.km))}</span><span>${ic('clock')}${esc(short(t.t))}</span><span>${dots(t.dif)}</span></span>
+<span class="attrs">${attrIcons(t).slice(0, 5).map(([i, l]) => `<span title="${l}">${ic(i)}</span>`).join('')}</span></button>`; }).join('') : '<div class="empty">Nenhuma trilha com esse filtro.</div>';
+}
+function markDeck() { document.querySelectorAll('.card').forEach(c => c.classList.toggle('on', c.dataset.t === S.sel)); }
+function trSheet(t) {
+  const n = nucOf(t.n);
+  return `<div class="hero ${D[t.dif]}"><div class="grab"></div><div class="row"><div><h2>${esc(t.name)}</h2><p>Núcleo ${esc(n.name)} · trilha ${t.no}</p></div><button type="button" class="round" data-close="1" aria-label="Fechar">${ic('x')}</button></div></div>
+<div class="big ${D[t.dif]}"><div class="tile">${ic('ruler')}<b>${esc(short(t.km))}</b><small>extensão</small></div><div class="tile">${ic('clock')}<b>${esc(short(t.t))}</b><small>tempo médio</small></div><div class="tile">${ic('peak')}<b>${esc(t.dif)}</b><small>${dots(t.dif)}</small></div></div>
+<p class="lead">${esc(t.desc)}</p>
+<div class="tags">${attrIcons(t).map(([i, l]) => `<span>${ic(i)}${l}</span>`).join('')}</div>
+<div class="acts"><a class="btn pri" href="${transitURL(n)}" target="_blank" rel="noopener">${ic('route')}Como chegar</a><a class="btn" href="${G}/trilha/${t.slug}/" target="_blank" rel="noopener">${ic('link')}Site oficial</a></div>
+<details><summary>${ic('cal')}Horário e regras</summary><div class="dbody kv">${ic('clock')}<span>${esc(t.hours)}</span>${ic('users')}<span>Limite: ${esc(t.limit)}</span>${ic('ticket')}<span>Agendamento: ${esc(t.book)} · autoguiada</span>${ic('peak')}<span>Altitude: ${esc(t.alt)}</span></div>${t.note ? `<div class="dbody"><p class="warn">${esc(t.note)}</p></div>` : ''}</details>
+${nucDetails(n)}`;
+}
+function nucDetails(n, open) {
+  return `<details${open ? ' open' : ''}><summary>${ic('bus')}Chegar ao núcleo ${esc(n.name)}</summary><div class="dbody"><div class="kv">${ic('pin')}<span>${esc(n.addr)}${n.addr2 ? `<br><span class="small">${esc(n.addr2)}</span>` : ''}</span>${ic('clock')}<span>${esc(n.hours)}</span>${ic('ticket')}<span>${esc(n.price)} · <a href="${n.buy}" target="_blank" rel="noopener">ingresso</a></span>${ic('phone')}<span>${esc(n.phone)}</span></div>
+${n.transit ? `<p style="margin-top:12px;font-weight:650">Ônibus</p><div class="bus">${n.transit.lines.map(([c, d]) => `<code title="${esc(d)}">${esc(c)}</code>`).join('')}</div><p class="small">${esc(n.transit.lines.map(([c, d]) => c + ': ' + d).join(' · '))}. Saem de Santana e Tucuruvi (Metrô Linha 1). Fonte: <a href="${n.transit.src[1]}" target="_blank" rel="noopener">Urbia, 2023</a>; confira na SPTrans.</p>` : `<p class="small" style="margin-top:10px">Sem linhas informadas pelas fontes oficiais: use “Como chegar”, que calcula ônibus, metrô e trem na hora.</p>`}
+${n.conflict ? `<p class="warn">${esc(n.conflict)}</p>` : ''}
+<div class="acts" style="margin-bottom:0"><a class="btn pri" href="${transitURL(n)}" target="_blank" rel="noopener">${ic('route')}Rota</a><a class="btn" href="${n.url}" target="_blank" rel="noopener">${ic('link')}Página do núcleo</a></div></div></details>`;
+}
+function nucSheet(n) {
+  const ts = TR.filter(t => t.n === n.key);
+  return `<div class="hero c-${n.key}"><div class="grab"></div><div class="row"><div><h2>${esc(n.name)}</h2><p>${ts.length} trilhas · ${esc(n.city)}</p></div><button type="button" class="round" data-close="1" aria-label="Fechar">${ic('x')}</button></div></div>
+<div class="big">${['Fácil', 'Moderada', 'Difícil'].map(d => `<div class="tile ${D[d]}">${dots(d)}<b>${ts.filter(t => t.dif === d).length}</b><small>${d.toLowerCase()}</small></div>`).join('')}</div>
+<div class="acts"><a class="btn pri" href="${transitURL(n)}" target="_blank" rel="noopener">${ic('route')}Como chegar</a><a class="btn" href="${n.buy}" target="_blank" rel="noopener">${ic('ticket')}Ingresso</a></div>
+${nucDetails(n, true)}`;
+}
+function infoSheet() {
+  return `<div class="hero" style="--d:var(--forest)"><div class="grab"></div><div class="row"><div><h2>Cantareira</h2><p>7.916 ha de Mata Atlântica · desde 1963</p></div><button type="button" class="round" data-close="1" aria-label="Fechar">${ic('x')}</button></div></div>
+<div class="big"><div class="tile">${ic('pin')}<b>4</b><small>núcleos</small></div><div class="tile">${ic('route')}<b>16</b><small>trilhas</small></div><div class="tile">${ic('paw')}<b>388</b><small>vertebrados</small></div></div>
+<div class="tags" style="margin-top:14px"><span>${ic('paw')}Sem pets</span><span>${ic('leaf')}Sem lixo</span><span>${ic('x')}Sem fogueira</span><span>${ic('cal')}Qua a dom</span></div>
+<details open><summary>${ic('info')}Sobre este mapa</summary><div class="dbody"><p>Mapa ilustrativo: o relevo é estilizado e as posições são aproximadas. Não use para navegação.</p><p class="small" style="margin-top:10px">Dados de trilhas e núcleos: <a href="${G}/ap/parque-estadual-cantareira/" target="_blank" rel="noopener">Guia de Áreas Protegidas (Governo de SP)</a>, consultado em 28/12/2026. Endereços alternativos, horários e ônibus: <a href="https://www.urbiaparques.com.br/parques/floresta-cantareira" target="_blank" rel="noopener">Urbia</a>. Guia não oficial; confirme antes de ir.</p></div></details>`;
+}
+function renderSheet() {
+  const sh = $('#sheet');
+  if (!S.open) { sh.classList.remove('open'); MAP && MAP.relayout(); return; }
+  sh.innerHTML = S.open === 'info' ? infoSheet() : S.sel ? trSheet(TR.find(t => t.id === S.sel)) : S.nuc ? nucSheet(nucOf(S.nuc)) : infoSheet();
+  sh.scrollTop = 0;
+  requestAnimationFrame(() => sh.classList.add('open'));
+  MAP && MAP.relayout();
+}
+let tT;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(tT); tT = setTimeout(() => t.hidden = true, 1800); }
+
+/* ---------- navegação ---------- */
+function setHash() { const h = S.sel || (S.nuc ? nucOf(S.nuc).id : ''); try { history.replaceState(null, '', h ? '#' + h : location.pathname + location.search); } catch (e) {} }
+function fromHash() { const h = location.hash.slice(1), t = TR.find(x => x.id === h), n = NUC.find(x => x.id === h); if (t) { S.sel = t.id; S.nuc = t.n; S.open = true; } else if (n) { S.nuc = n.key; S.sel = ''; } }
+function scrollCard(id) { const c = document.querySelector(`.card[data-t="${id}"]`); if (c) { scrolling = true; c.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); setTimeout(() => scrolling = false, 600); } }
+function select(id, open) { S.sel = id; if (id) S.nuc = S.nuc || ''; S.open = open ? true : S.open && !!id; markDeck(); if (id) scrollCard(id); renderSheet(); setHash(); MAP && MAP.focus(); snap(); }
+function setNuc(k) { S.nuc = k; S.sel = ''; S.open = false; renderChips(); renderDeck(); renderSheet(); setHash(); MAP && MAP.focus(); $('#deck').scrollLeft = 0; snap(); }
+function snap() { try { window.claude?.hot?.snapshot?.(() => ({ nuc: S.nuc, sel: S.sel, dif: S.dif })); } catch (e) {} }
+let scrolling = false, sT;
+$('#deck').addEventListener('scroll', () => { clearTimeout(sT); sT = setTimeout(() => { const d = $('#deck'); if (scrolling || S.open || getComputedStyle(d).flexDirection === 'column') return; const mid = d.scrollLeft + d.clientWidth / 2; let best = null, bd = 1e9; d.querySelectorAll('.card').forEach(c => { const m = c.offsetLeft + c.offsetWidth / 2, x = Math.abs(m - mid); if (x < bd) { bd = x; best = c; } }); if (best && best.dataset.t !== S.sel) select(best.dataset.t, false); }, 160); }, { passive: true });
+function step(n) { const l = visible(); if (!l.length) return; let i = l.findIndex(t => t.id === S.sel); i = i < 0 ? 0 : (i + n + l.length) % l.length; select(l[i].id, S.open); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.t) { select(b.dataset.t, true); return; }
+  if (b.dataset.nk) { if (S.nuc === b.dataset.nk && !S.sel) { S.open = true; renderSheet(); } else setNuc(b.dataset.nk); return; }
+  if (b.dataset.n != null) { setNuc(b.dataset.n); return; }
+  if (b.dataset.dif) { S.dif = S.dif === b.dataset.dif ? '' : b.dataset.dif; if (S.sel && !visible().some(t => t.id === S.sel)) S.sel = ''; renderChips(); renderDeck(); MAP && MAP.focus(); return; }
+  if (b.dataset.close) { S.open = false; renderSheet(); return; }
+  if (b.id === 'home') { S.dif = ''; renderChips(); setNuc(''); return; }
+  if (b.id === 'info') { S.open = 'info'; renderSheet(); return; }
+  if (b.id === 'handle') { const w = $('#deckwrap'), on = !w.classList.contains('tall'); w.classList.toggle('tall', on); b.setAttribute('aria-expanded', on); b.setAttribute('aria-label', on ? 'Recolher lista' : 'Expandir lista'); MAP && MAP.relayout(); return; }
+  if (b.id === 'prev') return step(-1);
+  if (b.id === 'next') return step(1);
+  if (b.id === 'dice') { const l = visible().filter(t => t.id !== S.sel); if (!l.length) return; const t = l[Math.floor(Math.random() * l.length)]; toast('Que tal esta?'); select(t.id, true); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && S.open) { S.open = false; renderSheet(); }
+  if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1);
+});
+addEventListener('hashchange', () => { fromHash(); renderChips(); renderDeck(); renderSheet(); MAP && MAP.focus(); });
+
+/* ---------- mapa 3D ---------- */
+let MAP = null;
+const LOWQ = matchMedia('(max-width:899px)').matches || (navigator.hardwareConcurrency || 8) <= 4;
+function buildMap() {
+  if (!window.THREE || !THREE.OrbitControls) throw new Error('three indisponível');
+  const stage = $('#stage'), cv = $('#cv'), labels = $('#labels');
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !LOWQ || (devicePixelRatio || 1) < 2, alpha: true, powerPreference: 'low-power' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LOWQ ? 1.5 : 2));
+  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); running = false; $('#fallback').hidden = false; });
+  renderer.setClearColor(0, 0);
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog('#DCE8E2', 32, 75);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+  const controls = new THREE.OrbitControls(camera, cv);
+  controls.enableDamping = true; controls.dampingFactor = 0.08; controls.maxPolarAngle = 1.32; controls.minDistance = 2.5; controls.maxDistance = 38; controls.screenSpacePanning = false;
+  controls.autoRotateSpeed = 0.35;
+  // relevo ilustrativo (1 unidade = 1 km); E = exagero vertical
+  const E = 3.2, BASE = 0.72;
+  const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+  const fbm = (x, y) => vn(x, y) * 0.5 + vn(x * 2.1, y * 2.1) * 0.25 + vn(x * 4.3, y * 4.3) * 0.125;
+  const gauss = (x, z, cx, cz, s) => Math.exp(-(((x - cx) ** 2) + ((z - cz) ** 2)) / (2 * s * s));
+  const LAKES = [[-5.85, -2.0, 0.32], [0.95, 1.45, 0.38], [5.25, -2.15, 0.42]];
+  function hkm(x, z) {
+    let h = 0.80 + 0.21 * gauss(x, z, -4.9, 1.0, 0.9) + 0.13 * gauss(x, z, -2.5, -0.5, 2.6) + 0.12 * gauss(x, z, 2.5, -1.5, 2.8) + 0.10 * gauss(x, z, 6.5, -4, 2.2) + 0.09 * (fbm(x * 0.55 + 10, z * 0.55 + 3) - 0.4);
+    const south = Math.min(1, Math.max(0, (z - 3.6) / 1.8)); h = h * (1 - south) + 0.745 * south;
+    for (const [lx, lz, r] of LAKES) { const d = Math.hypot(x - lx, z - lz); if (d < r * 1.6) { const lvl = lakeLvl(lx, lz); const k = Math.min(1, Math.max(0, (d - r) / (r * 0.6))); h = Math.min(h, lvl - 0.004 + (h - lvl) * k); } }
+    return h;
+  }
+  const lvlCache = {};
+  function lakeLvl(lx, lz) { const k = lx + ',' + lz; if (lvlCache[k] == null) { lvlCache[k] = 0; let m = 9; for (let a = 0; a < 6.28; a += 0.5) m = Math.min(m, hkmRaw(lx + Math.cos(a) * 0.3, lz + Math.sin(a) * 0.3)); lvlCache[k] = m - 0.012; } return lvlCache[k]; }
+  function hkmRaw(x, z) { let h = 0.80 + 0.21 * gauss(x, z, -4.9, 1.0, 0.9) + 0.13 * gauss(x, z, -2.5, -0.5, 2.6) + 0.12 * gauss(x, z, 2.5, -1.5, 2.8) + 0.10 * gauss(x, z, 6.5, -4, 2.2) + 0.09 * (fbm(x * 0.55 + 10, z * 0.55 + 3) - 0.4); const south = Math.min(1, Math.max(0, (z - 3.6) / 1.8)); return h * (1 - south) + 0.745 * south; }
+  const Y = (x, z) => (hkm(x, z) - BASE) * E;
+
+  const W = 18, Dp = 12, SX = LOWQ ? 84 : 150, SZ = LOWQ ? 56 : 100;
+  const geo = new THREE.PlaneGeometry(W, Dp, SX, SZ); geo.rotateX(-Math.PI / 2);
+  const p = geo.attributes.position, col = new Float32Array(p.count * 3), c = new THREE.Color();
+  const cLow = new THREE.Color('#2E5E3A'), cHigh = new THREE.Color('#6E8F4E'), cRock = new THREE.Color('#9C9583'), cTown = new THREE.Color('#C9C2B0');
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), hk = hkm(x, z); p.setY(i, (hk - BASE) * E);
+    const t = Math.min(1, Math.max(0, (hk - 0.78) / 0.2));
+    c.copy(cLow).lerp(cHigh, t); if (hk > 0.985) c.lerp(cRock, Math.min(1, (hk - 0.985) / 0.03));
+    const town = Math.min(1, Math.max(0, (z - 3.9) / 1.0)); c.lerp(cTown, town);
+    const j = (hash(x * 7, z * 7) - 0.5) * 0.05; col[i * 3] = c.r + j; col[i * 3 + 1] = c.g + j; col[i * 3 + 2] = c.b + j;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
+  scene.add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
+  // base (espessura do diorama)
+  const skirt = new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, Dp), new THREE.MeshLambertMaterial({ color: '#4A3A2A' })); skirt.position.y = -0.22; scene.add(skirt);
+  // água
+  for (const [lx, lz, r] of LAKES) { const w = new THREE.Mesh(new THREE.CircleGeometry(r * 1.05, 28), new THREE.MeshLambertMaterial({ color: '#3D8DB5', transparent: true, opacity: 0.92 })); w.rotation.x = -Math.PI / 2; w.position.set(lx, (lakeLvl(lx, lz) - BASE) * E + 0.005, lz); scene.add(w); }
+  // árvores (instanced)
+  const isMobile = matchMedia('(max-width:899px)').matches, NT = isMobile ? 650 : 2000;
+  const tree = new THREE.InstancedMesh(new THREE.ConeGeometry(0.055, 0.19, 5), new THREE.MeshLambertMaterial({ color: '#ffffff', flatShading: true }), NT);
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), tc = new THREE.Color();
+  let k = 0, seed = 1;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  while (k < NT) {
+    const x = (rnd() - 0.5) * (W - 0.6), z = (rnd() - 0.5) * (Dp - 0.6);
+    if (z > 3.8 - rnd() * 0.8) continue;
+    if (LAKES.some(([lx, lz, r]) => Math.hypot(x - lx, z - lz) < r * 1.25)) continue;
+    if (hkm(x, z) > 0.995) continue;
+    const s = 0.7 + rnd() * 0.7; ps.set(x, Y(x, z) + 0.1 * s, z); sc.set(s, s, s); m4.compose(ps, q, sc); tree.setMatrixAt(k, m4);
+    if (tree.setColorAt) tree.setColorAt(k, tc.setHSL(0.30 + rnd() * 0.06, 0.45, 0.16 + rnd() * 0.12));
+    k++;
+  }
+  scene.add(tree);
+  // ligação Suçuarana (indicativa)
+  const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-4.9, Y(-4.9, 1.0) + 0.06, 1.0), new THREE.Vector3(-5.6, Y(-5.6, -0.3) + 0.4, -0.3), new THREE.Vector3(-5.4, Y(-5.4, -1.6) + 0.06, -1.6));
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(40)), new THREE.LineDashedMaterial({ color: '#F3E9C9', dashSize: 0.12, gapSize: 0.08 })).computeLineDistances());
+  // luzes
+  scene.add(new THREE.HemisphereLight('#EAF2FF', '#2A3A22', 0.75));
+  const sun = new THREE.DirectionalLight('#FFF3D6', 0.85); sun.position.set(-6, 10, 6); scene.add(sun);
+
+
+  // vida: nuvens, pássaros, brilho da água
+  const cloudMat = new THREE.MeshLambertMaterial({ color: '#FFFFFF', flatShading: true, transparent: true, opacity: 0.92 });
+  const clouds = [];
+  for (let i = 0; i < (LOWQ ? 4 : 7); i++) {
+    const g = new THREE.Group();
+    for (let j = 0; j < 4; j++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.26 + Math.random() * 0.22, 0), cloudMat); m.position.set(j * 0.42 - 0.6, Math.random() * 0.15, (Math.random() - 0.5) * 0.4); m.scale.y = 0.6; g.add(m); }
+    g.position.set(-10 + Math.random() * 20, 3.4 + Math.random() * 0.8, -6 + Math.random() * 10); g.userData.v = 0.12 + Math.random() * 0.12; scene.add(g); clouds.push(g);
+  }
+  const birdMat = new THREE.LineBasicMaterial({ color: '#2B2F2A' });
+  const birds = [];
+  for (let f = 0; f < 3; f++) for (let i = 0; i < (LOWQ ? 3 : 5); i++) {
+    const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.09, 0.03, 0), new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.09, 0.03, 0)]);
+    const l = new THREE.Line(g, birdMat); l.userData = { f, i, r: 1.6 + f * 0.9 + i * 0.12, c: [[-4.5, 1.5], [0.5, 0.5], [4.5, -2.2]][f], ph: i * 0.25 + f, h: 1.7 + f * 0.25 + (i % 2) * 0.12 }; scene.add(l); birds.push(l);
+  }
+  const waters = scene.children.filter(o => o.geometry && o.geometry.type === 'CircleGeometry');
+
+  // marcadores
+  const pinPos = {};
+  for (const n of NUC) { const ts = TR.filter(t => t.n === n.key && !t.at); ts.forEach((t, i) => { const a = (i / Math.max(1, ts.length)) * Math.PI * 2 + 0.6, r = 0.75; pinPos[t.id] = [n.pos[0] + Math.cos(a) * r, n.pos[1] + Math.sin(a) * r * 0.8]; }); }
+  TR.forEach(t => { if (t.at) pinPos[t.id] = t.at; });
+  const towns = [['São Paulo', 0, 5.3], ['Mairiporã', -2.5, -5.4], ['Guarulhos', 8.0, -0.5], ['Caieiras', -8.2, -3.6]];
+  labels.innerHTML = towns.map(([n]) => `<span class="town">${esc(n)}</span>`).join('') +
+    NUC.map(n => `<button type="button" class="nuc c-${n.key}" data-nk="${n.key}" aria-pressed="false" aria-label="Núcleo ${esc(n.name)}"><i>${ic(NIC[n.key])}</i>${esc(n.name)}</button>`).join('') +
+    TR.map(t => `<button type="button" class="pin ${D[t.dif]}" data-t="${t.id}" aria-label="${esc(t.name)}" hidden><b><span>${t.no}</span></b></button>`).join('');
+  const L = [...labels.children], NT0 = towns.length + NUC.length;
+  const P3 = [];
+  towns.forEach(([, x, z]) => P3.push(new THREE.Vector3(x, Y(x, Math.min(z, 5.5)) + 0.1, z)));
+  NUC.forEach(n => P3.push(new THREE.Vector3(n.pos[0], Y(n.pos[0], n.pos[1]) + 0.6, n.pos[1])));
+  TR.forEach(t => { const [x, z] = pinPos[t.id]; P3.push(new THREE.Vector3(x, Y(x, z) + 0.16, z)); });
+  const v = new THREE.Vector3(); let w = 1, h = 1, lastKey = '';
+  let LW = L.map(el => el.offsetWidth);
+  function place(force) {
+    const e = camera.matrixWorld.elements, key = e[12].toFixed(3) + e[13].toFixed(3) + e[14].toFixed(3) + e[0].toFixed(4) + e[8].toFixed(4) + camera.projectionMatrix.elements[9].toFixed(4) + w + 'x' + h;
+    if (!force && key === lastKey) return; lastKey = key;
+    for (let i = 0; i < L.length; i++) {
+      const el = L[i]; if (el.hidden) continue;
+      v.copy(P3[i]).project(camera);
+      if (v.z > 1) { el.style.visibility = 'hidden'; continue; } el.style.visibility = '';
+      const pin = i >= NT0, x = (v.x + 1) / 2 * w, y = (1 - v.y) / 2 * h;
+      el.style.transform = `translate(${(x - (pin ? 24 : (LW[i] || el.offsetWidth) / 2)).toFixed(1)}px,${(y - (pin ? 46 : 22)).toFixed(1)}px)`;
+    }
+  }
+  const narrow = matchMedia('(max-width:899px)');
+  function visTop() { if (!narrow.matches) return 1; if (S.open) return 0.22; return $('#deckwrap').classList.contains('tall') ? 0.14 : 0.46; }
+  function resize() { w = stage.clientWidth; h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; const f = visTop(); if (f < 1) camera.setViewOffset(w, h, 0, Math.round(h * (1 - f) / 2), w, h); else camera.clearViewOffset(); camera.updateProjectionMatrix(); }
+  const ro = new ResizeObserver(() => { resize(); LW = L.map(el => el.offsetWidth); lastKey = ''; kick(); }); ro.observe(stage);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { LW = L.map(el => el.offsetWidth); lastKey = ''; kick(); });
+  const mo = new MutationObserver(() => { fogColor(); kick(); }); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  function isDark() { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches; }
+  function fogColor() { const d = isDark(); scene.fog.color.set(d ? '#13231B' : '#DCE8E2'); sun.intensity = d ? 0.45 : 0.85; cloudMat.color.set(d ? '#8E9AA6' : '#FFFFFF'); birdMat.color.set(d ? '#C9D2C6' : '#2B2F2A'); }
+  fogColor();
+
+  // câmera
+  const OVER = new THREE.Vector3(-0.2, 0.3, 0.3);
+  function overCam() { OVER.x = camera.aspect < 1 ? -0.9 : -0.2; const vf = camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect), dist = Math.max(11, 8.6 / Math.tan(Math.min(hf, vf * 1.6) / 2)); return OVER.clone().add(new THREE.Vector3(0.05, camera.aspect < 1 ? 0.82 : 0.66, camera.aspect < 1 ? 0.57 : 0.75).normalize().multiplyScalar(dist)); }
+  let fly = null;
+  function flyTo(t1, off) { const c1 = t1.clone().add(off); if (RM) { controls.target.copy(t1); camera.position.copy(c1); controls.update(); kick(); return; } fly = { t0: controls.target.clone(), c0: camera.position.clone(), t1, c1, st: performance.now() }; kick(); }
+  function focus() {
+    L.forEach((el, i) => {
+      if (i >= NT0) { const t = TR[i - NT0], show = S.sel === t.id || (S.nuc && t.n === S.nuc && (!S.dif || t.dif === S.dif)) || (!S.nuc && S.dif && t.dif === S.dif); el.hidden = !show; el.classList.toggle('on', S.sel === t.id); }
+      else if (i >= towns.length) el.setAttribute('aria-pressed', S.nuc === el.dataset.nk);
+    });
+    const mobile = camera.aspect < 1;
+    if (S.sel) { const [x, z] = pinPos[S.sel]; flyTo(new THREE.Vector3(x, Y(x, z), z), new THREE.Vector3(1.0, 2.6, 2.9)); }
+    else if (S.nuc) { const n = nucOf(S.nuc); flyTo(new THREE.Vector3(n.pos[0], Y(n.pos[0], n.pos[1]), n.pos[1]), new THREE.Vector3(1.5, 3.8, 4.4)); }
+    else flyTo(OVER.clone(), overCam().sub(OVER));
+    idleAt = performance.now(); lastKey = ''; kick();
+  }
+  // loop: anima só quando visível; ocioso → giro lento
+  let idleAt = performance.now(), running = false, last = performance.now();
+  ['pointerdown', 'wheel', 'touchstart'].forEach(ev => cv.addEventListener(ev, () => { idleAt = performance.now(); controls.autoRotate = false; fly = null; }, { passive: true }));
+  controls.addEventListener('change', () => { if (!running) kick(); });
+  function kick() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(loop); } }
+  let prevFrame = 0;
+  function loop(now) {
+    if (LOWQ && !fly && now - prevFrame < 31) { requestAnimationFrame(loop); return; }
+    prevFrame = now;
+    const dt = Math.min(0.06, (now - last) / 1000); last = now;
+    if (fly) { const k = Math.min(1, (now - fly.st) / 900), e = k < 0.5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2; controls.target.lerpVectors(fly.t0, fly.t1, e); camera.position.lerpVectors(fly.c0, fly.c1, e); if (k >= 1) fly = null; }
+    if (!RM) {
+      controls.autoRotate = !fly && !S.open && now - idleAt > 9000 && now - idleAt < 40000;
+      const t = now / 1000;
+      for (const c of clouds) { c.position.x += c.userData.v * dt; if (c.position.x > 11) c.position.x = -11; c.visible = c.position.distanceTo(camera.position) > 4.5; }
+      for (const b of birds) { const u = b.userData, a = t * 0.35 + u.ph; b.position.set(u.c[0] + Math.cos(a) * u.r, u.h + Math.sin(t * 2 + u.i) * 0.05, u.c[1] + Math.sin(a) * u.r * 0.7); b.rotation.y = -a; b.scale.y = 1 + Math.sin(t * 9 + u.i) * 0.8; }
+      for (const wt of waters) wt.material.color.setHSL(0.55, 0.5, 0.45 + Math.sin(t * 1.3 + wt.position.x) * 0.04);
+    }
+    controls.update(); renderer.render(scene, camera); place();
+    const sleepy = !fly && (RM || (LOWQ && (now - idleAt > 40000 || (S.open && now - idleAt > 1500))));
+    if (document.hidden || sleepy) { running = false; return; }
+    requestAnimationFrame(loop);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
+  resize(); camera.position.copy(overCam()); controls.target.copy(OVER); controls.update(); kick();
+  return { focus, relayout: () => { resize(); lastKey = ''; idleAt = performance.now(); kick(); } };
+}
+
+function start(d) {
+  if (d && typeof d === 'object') { S.dif = d.dif || ''; if (!location.hash) { S.nuc = d.nuc || ''; S.sel = d.sel || ''; } }
+  fromHash();
+  renderChips(); renderDeck();
+  if (S.sel) { scrollCard(S.sel); renderSheet(); }
+  const go = () => { try { MAP = buildMap(); MAP.focus(); } catch (e) { console.warn(e); $('#fallback').hidden = false; } $('#loading').hidden = true; };
+  const load = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.body.appendChild(s); });
+  const CDN = 'https://cdn.jsdelivr.net/npm/three@0.128.0/';
+  const libs = (a, b) => load(a).then(() => load(b));
+  const idle = window.requestIdleCallback || (f => setTimeout(f, 1));
+  idle(() => libs('vendor/three.min.js', 'vendor/OrbitControls.js').catch(() => libs(CDN + 'build/three.min.js', CDN + 'examples/js/controls/OrbitControls.js')).then(go, () => { $('#loading').hidden = true; $('#fallback').hidden = false; }), { timeout: 600 });
+}
+try { const hot = window.claude && window.claude.hot; if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {}); } catch (e) { start({}); }
+}
+</script>
+</body>
+</html>
