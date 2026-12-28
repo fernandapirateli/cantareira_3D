@@ -29,5 +29,5 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-- Preserve the standalone Cantareira site in `public/cantareira/` byte-for-byte; it is user-supplied static source, not a React route.
+- Preserve the standalone Cantareira site in `public/cantareira/`, except for the user-requested footer credit; it is static source, not a React route, and its map logic and libraries must remain unchanged.
 - Resolve the Cantareira directory URL to its explicit static index in the server entry, because the live server does not serve directory indexes.

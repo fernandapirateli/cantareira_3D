@@ -2,7 +2,7 @@
   {
     "capability": "static site and bundled Three.js libraries",
     "source": "cantareira-lovable.zip/public/cantareira",
-    "outcome": "preserved byte-for-byte; original 3D map and both local libraries verified in browser",
+    "outcome": "original map logic and vendor files preserved; user-requested footer credit added and verified on desktop and mobile",
     "status": "verified",
     "next_action": null
   },
@@ -23,8 +23,8 @@
   {
     "capability": "publication",
     "source": "Lovable project",
-    "outcome": "user-controlled publication",
-    "status": "pending",
-    "next_action": "user publishes after preview verification"
+    "outcome": "published original map verified at https://cantareira3d.lovable.app; footer update awaits publication",
+    "status": "pending update",
+    "next_action": "user publishes the footer update"
   }
 ]
